@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CRM Vận đơn Chủ động (demo)</title>
+<meta name="claude:search" content="Bản demo hệ thống CRM vận đơn chủ động cho một sàn mỹ phẩm: đồng hồ mô phỏng cho đơn hàng chạy qua các mốc, hệ thống tự phát hiện đơn sắp trễ, gửi tin báo trước kèm giờ giao mới và tự cấp voucher xin lỗi. Có nút bật tắt để so sánh với cách làm cũ, bảng quy tắc và mẫu tin nhắn chỉnh được, xem trước tin trên điện thoại.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--g:#00463c;--g2:#0b5a4d;--lime:#e6f5c8;--co:#ff6f59;--am:#f2a93b;--bg:light-dark(#ffffff,#0f1a18);--ink:light-dark(#14211e,#e8efec);--mut:light-dark(#5c6b67,#9fb0ab);--line:light-dark(#dfe6e3,#24332f);--card:light-dark(#f4f7f6,#16231f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;margin:0;line-height:1.1}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:9px 14px;min-height:40px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--am);outline-offset:2px}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.s-ok{background:light-dark(#d9f2e3,#173d2c);color:light-dark(#11633a,#8fe0b0)}.s-risk{background:light-dark(#fdebc8,#3d2e12);color:light-dark(#8a5300,#f6c76c)}.s-late{background:light-dark(#ffe0da,#45201a);color:light-dark(#b3261e,#ff9d8c)}.s-done{background:light-dark(#e6ecea,#22302c);color:var(--mut)}
+.small{font-size:12.5px;color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--g);color:#fff;padding:22px clamp(16px,4vw,40px) 26px}
+.top .wrap{max-width:1240px;margin:0 auto}
+.brand{display:flex;gap:10px;align-items:center;font-weight:600;color:var(--lime);font-size:14px}
+.brand b{background:var(--lime);color:var(--g);border-radius:6px;padding:2px 8px;font-family:"Inter Tight"}
+.top h1{font-size:clamp(26px,4vw,42px);margin:10px 0 6px;color:#fff}
+.top p{margin:0;color:#cfe3dc;max-width:760px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:18px}
+.ctl button{background:#0b5a4d;border-color:#2f7a6b;color:#fff}
+.ctl button.main{background:var(--lime);color:var(--g);border-color:var(--lime);font-weight:700}
+.clock{font:700 30px "Inter Tight";color:var(--lime);margin-right:6px;font-variant-numeric:tabular-nums}
+.sw{display:flex;align-items:center;gap:8px;background:#0b5a4d;border:1px solid #2f7a6b;border-radius:99px;padding:5px 6px 5px 14px;font-weight:600}
+.sw button{min-height:32px;padding:4px 12px;border-radius:99px}
+.sw button.on{background:var(--lime);color:var(--g);border-color:var(--lime)}
+.sw button.off{background:var(--co);border-color:var(--co);color:#fff}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:0;margin-top:20px;border-top:1px solid #2f7a6b}
+.kpi{padding:12px 14px 4px 0;border-right:1px solid #2f7a6b;margin-right:14px}
+.kpi:last-child{border-right:0}
+.kpi b{display:block;font:700 28px "Inter Tight";color:#fff;font-variant-numeric:tabular-nums}
+.kpi span{font-size:13px;color:#cfe3dc}
+.kpi.bad b{color:var(--co)}
+</style>
+<header class="top"><div class="wrap">
+  <div class="brand"><b>Đồ án E-CRM</b> Giải pháp 1 đề xuất cho Hasaki.vn · bản demo của nhóm sinh viên</div>
+  <h1>CRM Vận đơn Chủ động</h1>
+  <p>Hệ thống tự theo dõi từng đơn, báo cho khách <b>trước</b> khi đơn trễ kèm giờ giao mới, và tự gửi voucher xin lỗi, để khách không phải tự đi hỏi “đơn của tôi đâu?”.</p>
+  <div class="ctl">
+    <span class="clock" id="clock">08:00</span>
+    <button class="main" id="play">▶ Chạy mô phỏng</button>
+    <button id="step">+15 phút</button>
+    <button id="sale">Bơm đơn ngày sale 6.6</button>
+    <button id="reset">Làm lại</button>
+    <div class="sw" title="Đổi chế độ sẽ chạy lại ngày từ đầu để so sánh">Hệ thống CRM <button id="onBtn" class="on">BẬT</button><button id="offBtn">TẮT</button></div>
+  </div>
+  <div class="kpis" id="kpis"></div>
+</div></header>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:20px clamp(16px,4vw,40px) 40px}
+.grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:22px}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{min-height:36px;padding:6px 12px}
+.tabs button.act{background:var(--g);color:#fff;border-color:var(--g)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12.5px;color:var(--mut);font-weight:600;border-bottom:2px solid var(--line);padding:8px 6px}
+td{border-bottom:1px solid var(--line);padding:9px 6px;vertical-align:middle}
+tr.row{cursor:pointer}tr.row:hover{background:var(--card)}tr.sel{background:var(--card);box-shadow:inset 4px 0 0 var(--g)}
+.prog{display:flex;gap:3px}.prog i{width:16px;height:6px;border-radius:3px;background:var(--line)}.prog i.f{background:var(--g2)}
+.scroll{overflow-x:auto}
+@media(max-width:600px){.hide-s{display:none}}
+</style>
+<main>
+<div class="grid">
+<section>
+  <div class="bar"><h2 style="font-size:22px">Đơn hàng đang theo dõi</h2>
+    <div class="tabs" id="tabs"></div></div>
+  <div class="scroll"><table><thead><tr><th>Mã đơn</th><th>Khách</th><th class="hide-s">Loại</th><th>Tiến độ</th><th>Hẹn giao</th><th>Dự kiến</th><th>Trạng thái</th></tr></thead><tbody id="rows"></tbody></table></div>
+  <p class="small">Dữ liệu mẫu để minh họa: tên khách, mã đơn và thời gian là giả lập, không phải đơn thật của Hasaki.</p>
+</section>
+
+<style>
+.side{display:flex;flex-direction:column;gap:16px}
+.box{background:var(--card);border-radius:14px;padding:16px}
+.box h3{font-size:17px;margin-bottom:8px}
+.tl{list-style:none;margin:8px 0 0;padding:0}
+.tl li{display:grid;grid-template-columns:18px 1fr auto;gap:8px;align-items:center;padding:4px 0;font-size:14px}
+.tl li::before{content:"";width:12px;height:12px;border-radius:50%;border:2px solid var(--line);background:var(--bg)}
+.tl li.f::before{background:var(--g2);border-color:var(--g2)}
+.phone{background:light-dark(#e9eeec,#0b1311);border-radius:26px;padding:14px 10px;border:6px solid light-dark(#1d2a27,#2b3b37);max-width:360px;margin:0 auto;height:420px;overflow-y:auto}
+.msg{background:var(--bg);border-radius:12px;padding:9px 11px;margin:8px 4px;font-size:13.5px;box-shadow:0 1px 2px #0002}
+.msg .ch{font-size:11.5px;font-weight:700;margin-bottom:2px;display:flex;justify-content:space-between;gap:6px}
+.ch.app{color:#0b7a5c}.ch.zalo{color:#0068ff}.ch.sms{color:#7a5c0b}.ch.in{color:var(--co)}
+.msg.in{background:light-dark(#fff1ee,#3a1d18)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.empty{color:var(--mut);text-align:center;padding:30px 10px}
+</style>
+<aside class="side">
+  <div class="box" id="detail"><div class="empty">Chọn một đơn hàng để xem tiến trình và các tin nhắn hệ thống đã gửi cho khách.</div></div>
+  <div><h3 style="font-size:17px;margin:0 0 6px">Điện thoại của khách</h3><div class="phone" id="phone"><div class="empty">Chưa có tin nhắn.</div></div></div>
+</aside>
+</div>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;margin-top:30px}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+.rule{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.rule input,.rule select{width:100%;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px}
+.chk{display:flex;gap:16px;flex-wrap:wrap;padding:8px 0}
+.chk label{display:flex;gap:6px;align-items:center}
+textarea{width:100%;min-height:62px;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:15px}
+.tpl{margin-bottom:10px}.tpl b{font-size:13px}
+.log{max-height:320px;overflow-y:auto;font-size:13.5px}
+.log div{padding:6px 0;border-bottom:1px solid var(--line)}
+.why{margin-top:30px;border-top:2px solid var(--g);padding-top:16px}
+.why blockquote{margin:10px 0;padding:10px 14px;background:var(--card);border-radius:10px;font-style:italic}
+</style>
+<div class="two">
+<section>
+  <h2 style="font-size:22px;margin-bottom:6px">Quy tắc tự động</h2>
+  <p class="small" style="margin-top:0">Thay đổi quy tắc ở đây, hệ thống áp dụng ngay cho các đơn đang chạy.</p>
+  <div class="rule"><label for="buf">Cảnh báo khi giờ dự kiến chỉ còn cách giờ hẹn dưới (phút)</label><input id="buf" type="number" min="0" max="120" value="20"></div>
+  <div class="rule"><label for="v1">Voucher khi đơn "Giao trong ngày" bị trễ (nghìn đồng)</label><input id="v1" type="number" min="0" value="30"></div>
+  <div class="rule"><label for="v2">Voucher khi đơn Hasaki Now 2h bị trễ: cam kết 100K của Hasaki (nghìn đồng)</label><input id="v2" type="number" min="0" value="100"></div>
+  <div class="rule"><label for="v3">Tự động đề xuất huỷ miễn phí khi trễ quá (phút)</label><input id="v3" type="number" min="0" value="120"></div>
+  <div class="chk"><b>Kênh gửi:</b><label><input type="checkbox" id="cApp" checked> Thông báo app</label><label><input type="checkbox" id="cZalo"> Zalo OA</label><label><input type="checkbox" id="cSms"> SMS</label></div>
+  <h3 style="font-size:17px;margin:14px 0 8px">Mẫu tin nhắn</h3>
+  <div id="tpls"></div>
+</section>
+<section>
+  <h2 style="font-size:22px;margin-bottom:6px">Nhật ký hệ thống</h2>
+  <p class="small" style="margin-top:0">Mọi tin gửi đi, voucher cấp ra và câu hỏi khách tự gửi đến.</p>
+  <div class="log" id="log"></div>
+</section>
+</div>
+
+<div class="why">
+  <h2 style="font-size:22px">Vì sao cần hệ thống này</h2>
+  <p>Năm 2026, giao hàng có mặt trong <b>28,8%</b> đánh giá 1–2★ của Hasaki. Tỷ lệ này cao gấp đôi Guardian (14,2%), và các đánh giá này nhận <b>46%</b> tổng lượt "hữu ích" (sheet A2, A6, A7). Khách giận nhất vì không được báo trước, chứ không chỉ vì giao chậm:</p>
+  <blockquote>“Đặt giao hàng 2h nhưng không giao đúng giờ trong khi đang cần gấp, nhắn tin thì lại để trạng thái khách không nghe máy…” — đánh giá 1★, Google Play, 09/08/2026</blockquote>
+  <blockquote>“Đơn mình đặt hàng, shop tự hủy hàng nhưng không thông báo. Gọi bận liên tục. Nhắn tin không trả lời.” — đánh giá 1★, Google Play, 11/02/2026</blockquote>
+  <p class="small">Đây là bản mẫu do nhóm sinh viên làm cho đồ án môn E-CRM, không phải sản phẩm hay hệ thống của Hasaki. Thử nghiệm: chạy mô phỏng khi hệ thống TẮT, xem số khách phải tự hỏi và số đánh giá 1★ có nguy cơ xuất hiện; sau đó bấm Làm lại, BẬT hệ thống và so sánh.</p>
+</div>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const STAGES=['Đã xác nhận','Đã đóng gói','Đang giao','Đã giao'];
+const NAMES=['Chị Lan','Anh Minh','Chị Thảo','Chị Vy','Anh Khoa','Chị Hằng','Chị Ngọc','Anh Tuấn','Chị Mai','Chị Trang','Anh Huy','Chị Linh','Chị Hà','Chị Yến','Anh Phúc','Chị Quỳnh'];
+const ITEMS=['Sữa rửa mặt Cerave 473ml','Kem chống nắng La Roche-Posay','Tẩy trang Bioderma 500ml','Serum The Ordinary Niacinamide','Son Romand Juicy','Toner Klairs 180ml','Mặt nạ Mediheal (10 miếng)','Dầu gội Tsubaki 490ml'];
+const AREAS=['Q.1','Q.3','Q.7','Bình Thạnh','Thủ Đức','Gò Vấp','Q.10','Tân Bình'];
+let seed=7;const rnd=()=>{let t=seed+=0x6D2B79F5;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
+const PLAN=[[1,0],[1,45],[0,0],[1,70],[1,0],[0,0],[1,35],[1,0],[0,95],[1,0],[1,0],[1,55],[0,0],[1,25]];
+const DEF_TPL={
+ conf:'Hasaki đã xác nhận đơn {id}. Dự kiến giao trước {promise}.',
+ pack:'Đơn {id} đã đóng gói xong tại kho {hub}.',
+ ship:'Shipper đang giao đơn {id}, dự kiến tới lúc {eta}.',
+ risk:'Xin lỗi {name}, đơn {id} có thể đến muộn hơn hẹn ({promise}). Giờ giao mới dự kiến: {eta}. Lý do: {reason}. Bạn có thể chờ, đổi giờ nhận hoặc huỷ miễn phí trong app.',
+ late:'Đơn {id} đã trễ hẹn. Hasaki tặng bạn voucher {voucher} cho đơn sau. Mã: {code}.',
+ done:'Đơn {id} đã giao thành công. Bạn hài lòng với lần giao này không? Trả lời 1–5 sao trong app.'};
+const TPL_NAME={conf:'Xác nhận đơn',pack:'Đã đóng gói',ship:'Đang giao',risk:'Cảnh báo sắp trễ (gửi trước giờ hẹn)',late:'Voucher xin lỗi khi trễ',done:'Đã giao + hỏi mức hài lòng'};
+let S;
+function mkOrder(i,t0,sale){
+  const P=!sale&&PLAN[i%14];const now2h=P?P[0]===1:rnd()<.75;const dur=now2h?[15,25,60]:[40,80,100];
+  const delay=P?P[1]:(rnd()<.6?Math.round(50+rnd()*110):0);
+  const where=rnd()<.6?2:Math.floor(rnd()*2);dur[where]+=delay;
+  const promise=t0+(now2h?120:240);
+  t0=Math.round(t0);return {id:'HSK'+(26061200+i+(sale?500:0)),name:NAMES[i%NAMES.length],item:ITEMS[Math.floor(rnd()*ITEMS.length)],area:AREAS[Math.floor(rnd()*AREAS.length)],
+    type:now2h?'Hasaki Now 2h':'Giao trong ngày',t0,promise,dur,plan:now2h?[15,25,60]:[40,80,100],delayAt:where,delay,
+    reason:['kho quá tải đơn','thiếu shipper khu vực','kẹt xe giờ cao điểm'][where],stage:0,stT:[t0],msgs:[],flags:{},sale};
+}
+function init(){
+  seed=12345;S={t:6*60+40,on:S?S.on:true,orders:[],log:[],sel:null,sent:0,vouch:0,asks:0,reviews:0,warnedEarly:0,lateN:0,filter:'all',play:false};
+  for(let i=0;i<14;i++)S.orders.push(mkOrder(i,6*60+40+Math.round(i*6+rnd()*5),false));
+  S.orders.forEach(o=>{if(S.on)send(o,'conf');});
+  tick(80);
+}
+const hm=m=>{m=Math.round(m);return String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+function eta(o){if(o.stage>=3)return o.stT[3];let t=o.stT[o.stage]+o.dur[o.stage];if(o.stage===o.delayAt||o.stage<o.delayAt){}for(let k=o.stage+1;k<3;k++)t+=o.dur[k];return Math.max(t,S.t)}
+function known(o){// system sees delay only once it starts happening in that stage
+  if(o.stage>=3)return o.stT[3];let t=0,base=o.stT[o.stage];
+  const el=S.t-base;let cur=Math.max(o.plan[o.stage],o.stage===o.delayAt?Math.min(o.dur[o.stage],el+10):o.plan[o.stage]);
+  if(o.stage===o.delayAt&&el>o.plan[o.stage]*.6&&o.delay)cur=o.dur[o.stage];
+  t=base+cur;for(let k=o.stage+1;k<3;k++)t+=o.plan[k];return Math.max(t,S.t+1)}
+function status(o){if(o.stage>=3)return o.stT[3]>o.promise?['Đã giao (trễ)','s-done']:['Đã giao','s-done'];
+  if(S.t>o.promise)return['Trễ '+Math.round(S.t-o.promise)+'p','s-late'];
+  if(known(o)>o.promise-(+$('buf').value||0))return['Nguy cơ trễ','s-risk'];return['Đúng hẹn','s-ok']}
+function chans(){return [['app','Thông báo app',$('cApp').checked],['zalo','Zalo OA',$('cZalo').checked],['sms','SMS',$('cSms').checked]].filter(c=>c[2])}
+function tpl(k){const e=$('tpl_'+k);return e?e.value:DEF_TPL[k]}
+function fill(s,o,extra={}){return s.replace(/\{(\w+)\}/g,(m,k)=>({id:o.id,name:o.name,promise:hm(o.promise),eta:hm(known(o)),reason:o.reason,hub:'Hasaki Q.10',...extra})[k]??m)}
+function send(o,k,extra){const ch=chans();if(!ch.length)return;const text=fill(tpl(k),o,extra);
+  ch.forEach(c=>{o.msgs.push({ch:c[0],chn:c[1],t:S.t,text});S.sent++});S.log.unshift({t:S.t,cls:'ok',txt:`Gửi “${TPL_NAME[k]}” cho ${o.id} qua ${ch.map(c=>c[1]).join(', ')}`})}
+function tick(m){
+  for(let s=0;s<m;s+=5){S.t+=5;
+    S.orders.forEach(o=>{
+      while(o.stage<3&&S.t>=o.stT[o.stage]+o.dur[o.stage]){const at=o.stT[o.stage]+o.dur[o.stage];o.stage++;o.stT[o.stage]=at;
+        if(S.on)send(o,['conf','pack','ship','done'][o.stage]);
+        if(o.stage===3){if(at>o.promise){S.lateN++;if(!S.on){if(rnd()<.45){S.reviews++;S.log.unshift({t:S.t,cls:'bad',txt:`${o.name} (${o.id}) có nguy cơ để lại đánh giá 1★: giao trễ, không được báo`})}}}}}
+      if(o.stage<3){const st=status(o)[0];
+        if(S.on&&st==='Nguy cơ trễ'&&!o.flags.risk){o.flags.risk=1;S.warnedEarly++;send(o,'risk')}
+        if(S.t>o.promise&&!o.flags.late){o.flags.late=1;
+          if(S.on){if(!o.flags.risk){o.flags.risk=1;send(o,'risk')}const v=o.type==='Hasaki Now 2h'?+$('v2').value:+$('v1').value;o.voucher=v;S.vouch++;send(o,'late',{voucher:v+'k',code:'XINLOI'+o.id.slice(-4)})}
+        }
+        if(S.on&&o.flags.late&&!o.flags.cancel&&S.t-o.promise>=(+$('v3').value||9999)){o.flags.cancel=1;o.msgs.push({ch:'app',chn:'Thông báo app',t:S.t,text:`Đơn ${o.id} trễ hơn ${$('v3').value} phút. Bạn có thể huỷ miễn phí và được hoàn tiền ngay trong app.`});S.sent++;S.log.unshift({t:S.t,cls:'ok',txt:`Đề xuất huỷ miễn phí cho ${o.id}`})}
+        if(!S.on&&S.t>o.promise-10&&!o.flags.ask){o.flags.ask=1;S.asks++;o.msgs.push({ch:'in',chn:'Khách tự nhắn',t:S.t,text:'Đơn của tôi đâu rồi? Sắp đến giờ hẹn mà không thấy ai báo gì.'});S.log.unshift({t:S.t,cls:'bad',txt:`${o.name} phải tự nhắn hỏi về đơn ${o.id}`})}
+        if(!S.on&&S.t>o.promise+30&&!o.flags.ask2){o.flags.ask2=1;S.asks++;o.msgs.push({ch:'in',chn:'Khách tự gọi hotline',t:S.t,text:'Gọi hotline hỏi lần 2: trễ 30 phút vẫn chưa thấy hàng.'});S.log.unshift({t:S.t,cls:'bad',txt:`${o.name} gọi hotline lần 2 về đơn ${o.id}`})}
+      }
+    });
+  }
+  render();
+}
+function kpis(){const act=S.orders.filter(o=>o.stage<3),risk=act.filter(o=>status(o)[1]==='s-risk').length,late=S.orders.filter(o=>status(o)[1]==='s-late').length;
+  const done=S.orders.filter(o=>o.stage===3),ontime=done.filter(o=>o.stT[3]<=o.promise).length;
+  const K=[[S.orders.length,'Đơn đang theo dõi'],[done.length?Math.round(ontime/done.length*100)+'%':'–','Giao đúng hẹn'],[risk,'Nguy cơ trễ',risk>0],[late,'Đang trễ',late>0],[S.warnedEarly,'Báo trễ trước giờ hẹn'],[S.sent,'Tin đã gửi tự động'],[S.vouch,'Voucher tự cấp'],[S.asks,'Lần khách phải tự hỏi',S.asks>0],[S.reviews,'Nguy cơ đánh giá 1★',S.reviews>0]];
+  $('kpis').innerHTML=K.map(k=>`<div class="kpi${k[2]?' bad':''}"><b>${k[0]}</b><span>${k[1]}</span></div>`).join('')}
+const FIL=[['all','Tất cả'],['risk','Nguy cơ trễ'],['late','Trễ'],['ok','Đúng hẹn'],['done','Đã giao']];
+function render(){
+  $('clock').textContent=hm(S.t);kpis();
+  $('tabs').innerHTML=FIL.map(f=>`<button data-f="${f[0]}" class="${S.filter===f[0]?'act':''}">${f[1]}</button>`).join('');
+  const list=S.orders.filter(o=>{const c=status(o)[1];return S.filter==='all'||('s-'+S.filter)===c}).sort((a,b)=>({'s-late':0,'s-risk':1,'s-ok':2,'s-done':3}[status(a)[1]]-{'s-late':0,'s-risk':1,'s-ok':2,'s-done':3}[status(b)[1]])||a.promise-b.promise);
+  $('rows').innerHTML=list.map(o=>{const s=status(o);return `<tr class="row${S.sel===o.id?' sel':''}" data-id="${o.id}"><td><b>${o.id}</b>${o.sale?' <span class="pill s-risk">6.6</span>':''}</td><td>${esc(o.name)}<div class="small">${o.area}</div></td><td class="hide-s">${o.type}</td><td><div class="prog">${[0,1,2].map(k=>`<i class="${o.stage>k?'f':''}"></i>`).join('')}</div><div class="small">${STAGES[o.stage]}</div></td><td>${hm(o.promise)}</td><td>${o.stage<3?hm(known(o)):hm(o.stT[3])}</td><td><span class="pill ${s[1]}">${s[0]}</span></td></tr>`}).join('')||'<tr><td colspan="7" class="empty">Không có đơn nào.</td></tr>';
+  const o=S.orders.find(x=>x.id===S.sel);
+  if(o){const s=status(o);$('detail').innerHTML=`<h3>${o.id} · ${esc(o.name)}</h3><div class="small">${esc(o.item)} · ${o.area} · ${o.type}</div>
+   <div style="margin-top:8px"><span class="pill ${s[1]}">${s[0]}</span> <span class="small">Hẹn ${hm(o.promise)} · dự kiến ${o.stage<3?hm(known(o)):hm(o.stT[3])}${o.voucher?' · voucher '+o.voucher+'k':''}</span></div>
+   <ul class="tl">${STAGES.map((n,k)=>`<li class="${o.stage>=k?'f':''}"><span>${n}</span><span class="small">${o.stT[k]!=null&&o.stage>=k?hm(o.stT[k]):''}</span></li>`).join('')}</ul>
+   <div class="acts"><button id="mSend">Gửi tin cập nhật ngay</button><button id="mDone" ${o.stage>=3?'disabled':''}>Đánh dấu đã giao</button></div>`;
+   $('phone').innerHTML=o.msgs.length?o.msgs.map(m=>`<div class="msg${m.ch==='in'?' in':''}"><div class="ch ${m.ch}"><span>${m.chn}</span><span class="small">${hm(m.t)}</span></div>${esc(m.text)}</div>`).join(''):'<div class="empty">Khách chưa nhận được tin nào.</div>';
+   $('phone').scrollTop=1e6;
+   $('mSend').onclick=()=>{const t=S.on;S.on=true;send(o,'ship');S.on=t;render()};
+   $('mDone').onclick=()=>{o.stage=3;o.stT[3]=S.t;if(S.on)send(o,'done');render()};
+  }
+  $('log').innerHTML=S.log.slice(0,120).map(l=>`<div><span class="small">${hm(l.t)}</span> <span class="pill ${l.cls==='bad'?'s-late':'s-ok'}">${l.cls==='bad'?'Khách':'Hệ thống'}</span> ${esc(l.txt)}</div>`).join('')||'<div class="small">Chưa có sự kiện.</div>';
+  $('onBtn').className=S.on?'on':'';$('offBtn').className=S.on?'':'off';
+  $('play').textContent=S.play?'⏸ Tạm dừng':'▶ Chạy mô phỏng';
+}
+$('tpls').innerHTML=Object.keys(DEF_TPL).map(k=>`<div class="tpl"><b>${TPL_NAME[k]}</b><textarea id="tpl_${k}">${esc(DEF_TPL[k])}</textarea></div>`).join('');
+$('rows').addEventListener('click',e=>{const tr=e.target.closest('tr[data-id]');if(tr){S.sel=tr.dataset.id;render()}});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-f]');if(b){S.filter=b.dataset.f;render()}});
+$('step').onclick=()=>tick(15);
+let timer=null;$('play').onclick=()=>{S.play=!S.play;clearInterval(timer);if(S.play)timer=setInterval(()=>{tick(5);if(S.t>=22*60){S.play=false;clearInterval(timer);render()}},700);render()};
+$('reset').onclick=()=>{clearInterval(timer);S.play=false;init()};
+$('onBtn').onclick=()=>{clearInterval(timer);S.play=false;S.on=true;init();S.log.push({t:S.t,cls:'ok',txt:'Chạy lại ngày với hệ thống CRM vận đơn BẬT'});render()};
+$('offBtn').onclick=()=>{clearInterval(timer);S.play=false;S.on=false;init();S.log.push({t:S.t,cls:'bad',txt:'Chạy lại ngày với hệ thống TẮT (cách làm hiện nay): khách không nhận được tin nào'});render()};
+$('sale').onclick=()=>{const n=S.orders.length;for(let i=0;i<12;i++){const o=mkOrder(n+i,S.t+i*3,true);S.orders.push(o);if(S.on)send(o,'conf')}S.log.unshift({t:S.t,cls:'ok',txt:'Ngày sale 6.6: thêm 12 đơn, tỷ lệ trễ cao hơn'});render()};
+['buf','v1','v2','v3'].forEach(id=>$(id).addEventListener('input',render));
+init();
+}
+</script>
+</body>
+</html>

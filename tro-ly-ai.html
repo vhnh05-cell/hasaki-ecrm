@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trợ lý AI Hậu mãi (demo)</title>
+<meta name="claude:search" content="Bản demo trợ lý AI chăm sóc khách hàng sau bán cho một sàn mỹ phẩm: khách chat hỏi đơn hàng, báo trễ, khiếu nại hoặc hỏi về cuộc gọi lạ; trợ lý tra đơn, tạo phiếu, cấp voucher theo quy tắc và chuyển nhân viên. Bên cạnh là màn hình nhân viên xử lý phiếu, soạn phản hồi đánh giá 1–2 sao bằng AI và xem chỉ số.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--g:#00463c;--g2:#0b5a4d;--lime:#e6f5c8;--co:#ff6f59;--am:#f2a93b;--bg:light-dark(#ffffff,#0f1a18);--ink:light-dark(#14211e,#e8efec);--mut:light-dark(#5c6b67,#9fb0ab);--line:light-dark(#dfe6e3,#24332f);--card:light-dark(#f4f7f6,#16231f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;margin:0;line-height:1.1}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 13px;min-height:40px}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--am);outline-offset:2px}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.s-ok{background:light-dark(#d9f2e3,#173d2c);color:light-dark(#11633a,#8fe0b0)}.s-risk{background:light-dark(#fdebc8,#3d2e12);color:light-dark(#8a5300,#f6c76c)}.s-late{background:light-dark(#ffe0da,#45201a);color:light-dark(#b3261e,#ff9d8c)}.s-done{background:light-dark(#e6ecea,#22302c);color:var(--mut)}
+.small{font-size:12.5px;color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--g);color:#fff;padding:22px clamp(16px,4vw,40px) 24px}
+.wrap{max-width:1240px;margin:0 auto}
+.brand{display:flex;gap:10px;align-items:center;font-weight:600;color:var(--lime);font-size:14px;flex-wrap:wrap}
+.brand b{background:var(--lime);color:var(--g);border-radius:6px;padding:2px 8px;font-family:"Inter Tight"}
+.top h1{font-size:clamp(26px,4vw,42px);margin:10px 0 6px;color:#fff}
+.top p{margin:0;color:#cfe3dc;max-width:820px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));margin-top:18px;border-top:1px solid #2f7a6b}
+.kpi{padding:12px 12px 2px 0;border-right:1px solid #2f7a6b;margin-right:12px}.kpi:last-child{border-right:0}
+.kpi b{display:block;font:700 28px "Inter Tight";color:#fff;font-variant-numeric:tabular-nums}.kpi span{font-size:13px;color:#cfe3dc}
+.ai{margin-top:12px;font-size:13px;color:var(--lime)}
+</style>
+<header class="top"><div class="wrap">
+  <div class="brand"><b>Đồ án E-CRM</b> Giải pháp 2 đề xuất cho Hasaki.vn · bản demo của nhóm sinh viên</div>
+  <h1>Trợ lý AI Hậu mãi</h1>
+  <p>Khách hỏi lúc nào cũng có câu trả lời ngay. Trợ lý tra đơn, giải thích lý do trễ, cấp voucher theo quy tắc, nhận khiếu nại thành phiếu có hạn xử lý 24 giờ, và soạn sẵn phản hồi cho mọi đánh giá 1–2★ để nhân viên duyệt.</p>
+  <div class="kpis" id="kpis"></div>
+  <div class="ai" id="aiState">Đang kết nối AI…</div>
+</div></header>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:22px clamp(16px,4vw,40px) 40px}
+.grid{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:26px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.phone{background:light-dark(#e9eeec,#0b1311);border-radius:30px;border:7px solid light-dark(#1d2a27,#2b3b37);display:flex;flex-direction:column;height:640px;overflow:hidden}
+.ph-top{background:var(--g2);color:#fff;padding:12px 14px;display:flex;justify-content:space-between;align-items:center}
+.ph-top b{font-family:"Inter Tight"}
+.chat{flex:1;overflow-y:auto;padding:10px}
+.b{max-width:86%;padding:9px 12px;border-radius:14px;margin:6px 0;white-space:pre-wrap;font-size:14px;word-wrap:break-word}
+.b.u{margin-left:auto;background:var(--g2);color:#fff;border-bottom-right-radius:4px}
+.b.a{background:var(--bg);border-bottom-left-radius:4px;box-shadow:0 1px 2px #0002}
+.b.sys{background:none;color:var(--mut);font-size:12.5px;text-align:center;max-width:100%;padding:2px}
+.tool{display:block;font-size:12px;color:var(--mut);margin:2px 0 4px 4px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 10px 0}
+.chips button{flex:none;min-height:34px;padding:5px 11px;border-radius:99px;font-size:13px;background:var(--bg)}
+.inp{display:flex;gap:8px;padding:10px}
+.inp input{flex:1;font-size:16px;padding:10px 12px;border-radius:99px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.inp button{border-radius:99px;background:var(--g);color:#fff;border-color:var(--g);font-weight:600}
+.csat{display:flex;gap:6px;justify-content:center;margin:6px 0}
+.csat button{min-height:32px;font-size:13px;padding:4px 10px}
+</style>
+<main><div class="grid">
+<section>
+  <h2 style="font-size:20px;margin-bottom:4px">Màn hình của khách</h2>
+  <p class="small" style="margin:0 0 10px">Thử hỏi bằng lời của bạn, hoặc bấm một câu hỏi mẫu. Mã đơn mẫu: HSK26061201 (đang trễ), HSK26061202 (đúng hẹn), HSK26061206 (đã giao trễ).</p>
+  <div class="phone">
+    <div class="ph-top"><b>Trợ lý CSKH</b><span class="small" style="color:#cfe3dc" id="mode">AI</span></div>
+    <div class="chat" id="chat"></div>
+    <div class="chips" id="chips"></div>
+    <form class="inp" id="form"><input id="msg" autocomplete="off" placeholder="Nhập tin nhắn…" aria-label="Tin nhắn"><button id="sendBtn">Gửi</button></form>
+  </div>
+  <button id="newChat" style="margin-top:10px">Cuộc trò chuyện mới</button>
+</section>
+
+<style>
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tabs button.act{background:var(--g);color:#fff;border-color:var(--g)}
+.card{background:var(--card);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.card h3{font-size:15px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.card .q{font-style:italic;margin:6px 0}
+textarea{width:100%;min-height:80px;padding:9px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:15px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.primary{background:var(--g);color:#fff;border-color:var(--g)}
+.empty{color:var(--mut);padding:24px 6px;text-align:center}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
+</style>
+<section>
+  <h2 style="font-size:20px;margin-bottom:10px">Màn hình nhân viên CSKH</h2>
+  <div class="tabs" id="tabs"></div>
+  <div id="panel"></div>
+</section>
+</div>
+<p class="small" style="margin-top:28px">Dữ liệu đơn hàng, khách hàng và phiếu là dữ liệu mẫu do nhóm tạo để minh họa. Các đánh giá 1–2★ là đánh giá công khai thật trên Google Play năm 2026 (không có tên người viết). Nút "Đăng phản hồi" chỉ mô phỏng, không đăng lên app store. Đây là bản mẫu cho đồ án môn E-CRM, không phải sản phẩm của Hasaki.</p>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ORDERS={
+ HSK26061201:{name:'Anh Minh',item:'Kem chống nắng La Roche-Posay 50ml',type:'Hasaki Now 2h',placed:'09:15',promise:'11:15',eta:'12:00',stage:'Đang giao',late:45,reason:'thiếu shipper khu vực Q.7 giờ cao điểm',value:425},
+ HSK26061202:{name:'Chị Thảo',item:'Tẩy trang Bioderma 500ml',type:'Giao trong ngày',placed:'08:30',promise:'12:30',eta:'12:05',stage:'Đang giao',late:0,reason:'',value:389},
+ HSK26061206:{name:'Chị Vy',item:'Serum The Ordinary Niacinamide 30ml',type:'Hasaki Now 2h',placed:'07:20',promise:'09:20',eta:'09:55',stage:'Đã giao',late:35,reason:'kho quá tải đơn',value:250},
+ HSK26061208:{name:'Chị Mai',item:'Toner Klairs 180ml',type:'Giao trong ngày',placed:'07:30',promise:'11:30',eta:'13:05',stage:'Đã đóng gói',late:95,reason:'kho quá tải đơn sau đợt sale',value:310}};
+const REVIEWS=[
+ {d:'09/08/2026',s:1,t:'Đặt giao hàng 2h nhưng không giao đúng giờ trong khi đang cần gấp, nhắn tin thì lại để trạng thái khách không nghe máy, không nhận đơn. Hãng có danh tiếng mà làm ăn ngày càng không uy tín, ngày càng tệ'},
+ {d:'11/02/2026',s:1,t:'Đơn mình đặt hàng. , shop tự hủy hàng nhưng không thông báo. gọi bận liên tục. nhắn tin không trả lời.'},
+ {d:'25/11/2026',s:1,t:'bất tiện trong thao tác tìm kiếm thêm giỏ lại còn không được chọn loại când mua trong giỏ. CSKH thì đợi 2 tuần giời ko rep'},
+ {d:'19/10/2026',s:1,t:'đặc 10/10 mà 19/10 r chưa thấy giao. dô xem đơn hàng thì để đã hủy. ko thông báo gì app đã tự hủy đơn .'},
+ {d:'07/02/2026',s:1,t:'giao hàng lâu , không thèm xử lý đơn giao sai nhà không giao lại , lộ thông tin khách hàng tệ!!!'},
+ {d:'17/01/2026',s:1,t:'App để lộ thông tin đặt hàng, đặt hôm trước hôm sau có lừa đảo gọi điện giao hàng'},
+ {d:'12/11/2026',s:1,t:'đặt đơn, báo thành công qua ngày hôm sau vô xem lại thấy đơn bị hủy, báo cáo cskh thì không hỗ trợ nhiệt tình'},
+ {d:'11/11/2026',s:1,t:'ko bàn về chất lượng nma có xem ghi chú khách ko vậy. ròi shipper ko gọi dc là đứng chửi khách á hả.'}];
+const POLICY='Chính sách bồi thường (demo): đơn Hasaki Now 2h giao trễ -> voucher 100k (đúng cam kết giao 2 giờ của Hasaki); đơn Giao trong ngày bị trễ -> voucher 30k; trễ trên 120 phút -> được huỷ miễn phí. Mỗi đơn tối đa 1 voucher.';
+const INSTR=`Bạn là "Trợ lý CSKH" của Hasaki.vn (sàn mỹ phẩm). Đây là bản demo trong đồ án sinh viên, dữ liệu là dữ liệu mẫu.
+Cách trả lời: tiếng Việt, xưng "Hasaki", gọi khách là "bạn"; ngắn gọn (tối đa 4 câu), ấm áp, cụ thể; luôn nói rõ bước tiếp theo và thời hạn.
+Quy tắc:
+- Khi khách hỏi về đơn, gọi lookup_order với mã đơn. Nếu khách chưa cho mã, hỏi mã đơn (dạng HSK + 8 số). Không bao giờ đoán thông tin đơn.
+- Nếu đơn trễ: xin lỗi, nói lý do và giờ giao mới, rồi gọi issue_voucher theo chính sách. ${POLICY}
+- Khiếu nại, giao sai, hàng lỗi, nhân viên/shipper thái độ xấu, hoặc khách vẫn chưa hài lòng: gọi create_ticket (độ ưu tiên cao nếu khách rất bức xúc), báo mã phiếu và cam kết nhân viên liên hệ trong 24 giờ.
+- Khách muốn gặp người thật: create_ticket rồi handoff_to_staff.
+- Cuộc gọi/tin nhắn lạ xưng Hasaki: cảnh báo Hasaki KHÔNG BAO GIỜ gọi yêu cầu chuyển khoản, cung cấp OTP hay mật khẩu; khuyên không làm theo, chặn số; tạo phiếu loại "Nghi lừa đảo" để đội bảo mật kiểm tra. Không khẳng định Hasaki đã bị lộ dữ liệu.
+- Không bao giờ hỏi mật khẩu, OTP, số thẻ. Không hứa điều ngoài chính sách. Không bịa mã phiếu hay mã voucher: chỉ dùng kết quả từ công cụ.`;
+let st={tickets:[],vouchers:{},chats:0,botSolved:0,handoffs:0,csat:[],replied:{},drafts:{},tab:'tickets',hist:[],busy:false,ai:null,tk:100};
+const KP=()=>{const open=st.tickets.filter(t=>t.status!=='Đã đóng').length,rep=Object.keys(st.replied).length;
+  const K=[[st.chats,'Câu hỏi đã nhận'],[st.chats?Math.round(st.botSolved/st.chats*100)+'%':'–','Trợ lý tự giải quyết'],['< 5 giây','Thời gian phản hồi đầu'],[open,'Phiếu đang mở'],[Object.keys(st.vouchers).length,'Voucher đã cấp'],[`${rep}/${REVIEWS.length}`,'Đánh giá 1–2★ đã trả lời'],[st.csat.length?Math.round(st.csat.filter(x=>x).length/st.csat.length*100)+'%':'–','Khách hài lòng (CSAT)']];
+  $('kpis').innerHTML=K.map(k=>`<div class="kpi"><b>${k[0]}</b><span>${k[1]}</span></div>`).join('')};
+
+// ---------- tools ----------
+function newTicket(o){const id='PX'+(++st.tk);const t={id,order:o.order_id||'',cat:o.category||'Khác',sum:o.summary||'',pri:o.priority||'Bình thường',status:'Mới',created:Date.now(),handoff:false};st.tickets.unshift(t);renderPanel();KP();return t}
+const TOOLS=[
+ {name:'lookup_order',description:'Tra cứu trạng thái đơn hàng theo mã đơn (HSK + 8 số).',inputSchema:{type:'object',properties:{order_id:{type:'string'}},required:['order_id']},
+  execute:({order_id})=>{const id=String(order_id||'').toUpperCase().replace(/\s/g,'');const o=ORDERS[id];if(!o)throw new Error('Không tìm thấy đơn '+id);addTool('Tra cứu đơn '+id);return{order_id:id,...o,voucher_da_cap:st.vouchers[id]||null}}},
+ {name:'issue_voucher',description:'Cấp voucher xin lỗi cho đơn trễ, đúng chính sách. Trả về mã voucher.',inputSchema:{type:'object',properties:{order_id:{type:'string'}},required:['order_id']},
+  execute:({order_id})=>{const id=String(order_id||'').toUpperCase();const o=ORDERS[id];if(!o)throw new Error('Không có đơn');if(!o.late)throw new Error('Đơn không trễ, không thuộc diện bồi thường');if(st.vouchers[id])return{da_cap_truoc:st.vouchers[id]};const v={code:'XINLOI'+id.slice(-4),value:(o.type==='Hasaki Now 2h'?100:30)+'k',free_cancel:o.late>120};st.vouchers[id]=v;addTool('Cấp voucher '+v.value+' cho '+id);KP();return v}},
+ {name:'create_ticket',description:'Tạo phiếu khiếu nại cho nhân viên xử lý trong 24 giờ.',inputSchema:{type:'object',properties:{order_id:{type:'string'},category:{type:'string',description:'Giao hàng | Huỷ đơn | Sản phẩm | Thái độ phục vụ | Nghi lừa đảo | Khác'},summary:{type:'string'},priority:{type:'string',description:'Cao | Bình thường'}},required:['category','summary']},
+  execute:o=>{const t=newTicket(o);addTool('Tạo phiếu '+t.id+' ('+t.cat+')');return{ticket_id:t.id,han_xu_ly:'24 giờ'}}},
+ {name:'handoff_to_staff',description:'Chuyển cuộc trò chuyện cho nhân viên thật.',inputSchema:{type:'object',properties:{ticket_id:{type:'string'},reason:{type:'string'}},required:['ticket_id']},
+  execute:({ticket_id})=>{const t=st.tickets.find(x=>x.id===ticket_id);if(t){t.handoff=true;t.status='Đang xử lý'}st.handoffs++;addTool('Chuyển nhân viên ('+ticket_id+')');renderPanel();return{ok:true,thoi_gian_cho:'khoảng 3 phút'}}}];
+
+// ---------- chat ----------
+const chat=$('chat');
+function bubble(cls,text){const d=document.createElement('div');d.className='b '+cls;d.textContent=text;chat.appendChild(d);chat.scrollTop=1e6;return d}
+function addTool(t){const d=document.createElement('span');d.className='tool';d.textContent='⚙ '+t;chat.appendChild(d);chat.scrollTop=1e6}
+function csat(q){const w=document.createElement('div');w.className='csat';w.innerHTML='<span class="small">Câu trả lời có giúp được bạn?</span><button data-v="1">Hài lòng</button><button data-v="0">Chưa hài lòng</button>';chat.appendChild(w);chat.scrollTop=1e6;
+  w.onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v==='1';st.csat.push(v);w.innerHTML=`<span class="small">${v?'Cảm ơn bạn!':'Hasaki đã tạo phiếu để nhân viên liên hệ lại.'}</span>`;
+   if(!v){st.botSolved=Math.max(0,st.botSolved-1);const t=newTicket({category:'Khác',summary:'Khách chưa hài lòng sau khi chat: '+String(q||'').slice(0,90),priority:'Cao'});const n=document.createElement('div');n.className='b sys';n.textContent='Đã tạo phiếu '+t.id+' – nhân viên liên hệ trong 24 giờ.';w.after(n)}KP()}}
+const CHIPS=['Đơn HSK26061201 của tôi đâu rồi?','Đơn HSK26061206 giao trễ 35 phút, tôi muốn khiếu nại','Có số lạ gọi xưng Hasaki đòi tôi chuyển tiền phí giao hàng','Shipper thái độ rất tệ, tôi muốn gặp nhân viên','Đơn HSK26061208 trễ lâu quá, tôi muốn huỷ'];
+$('chips').innerHTML=CHIPS.map(c=>`<button type="button">${esc(c)}</button>`).join('');
+$('chips').onclick=e=>{const b=e.target.closest('button');if(b&&!st.busy)ask(b.textContent)};
+$('form').onsubmit=e=>{e.preventDefault();const v=$('msg').value.trim();if(v&&!st.busy){$('msg').value='';ask(v)}};
+function hello(){chat.innerHTML='';st.hist=[];bubble('a','Xin chào! Mình là trợ lý CSKH của Hasaki. Bạn cần kiểm tra đơn hàng, báo đơn trễ hay góp ý điều gì? Nếu hỏi về đơn, bạn cho mình mã đơn (HSK…) nhé.')}
+$('newChat').onclick=hello;
+
+async function ask(text){
+  st.busy=true;$('sendBtn').disabled=true;st.chats++;KP();bubble('u',text);
+  st.hist.push({role:'user',content:text});
+  const out=bubble('a','…');let answer='';const before=st.tickets.length;
+  try{
+    if(!st.ai)throw{code:'no_ai'};
+    const msgs=st.hist.map((h,i)=>i===0?{role:'user',content:INSTR+'\n\nTin nhắn của khách: '+h.content}:h);
+    const r=await st.ai(msgs,{tools:TOOLS,cache:false,onText:({text})=>{out.textContent=text;chat.scrollTop=1e6}});
+    answer=r.text;out.textContent=answer;chat.appendChild(out);
+  }catch(e){
+    if(e&&e.code==='rate_limited'){answer='Hệ thống AI đang bận, bạn thử lại sau ít phút nhé.';}
+    else{answer=fallback(text);}
+    out.textContent=answer;chat.appendChild(out);
+  }
+  if(st.tickets.length===before)st.botSolved++;
+  st.hist.push({role:'assistant',content:answer});csat(text);
+  st.busy=false;$('sendBtn').disabled=false;KP();
+}
+// rule-based fallback when AI is not available
+function fallback(t){
+  const id=(t.toUpperCase().match(/HSK\d{8}/)||[])[0];const low=t.toLowerCase();
+  if(/lạ|lừa|chuyển tiền|otp|xưng/.test(low)){const k=TOOLS[2].execute({category:'Nghi lừa đảo',summary:t.slice(0,100),priority:'Cao'});return`Cảm ơn bạn đã báo. Hasaki KHÔNG BAO GIỜ gọi yêu cầu chuyển khoản, OTP hay mật khẩu – bạn đừng làm theo và hãy chặn số này. Mình đã tạo phiếu ${k.ticket_id} để đội bảo mật kiểm tra trong 24 giờ.`}
+  if(/thái độ|nhân viên|người thật|gặp/.test(low)){const k=TOOLS[2].execute({order_id:id,category:'Thái độ phục vụ',summary:t.slice(0,100),priority:'Cao'});TOOLS[3].execute({ticket_id:k.ticket_id});return`Hasaki rất xin lỗi về trải nghiệm này. Mình đã tạo phiếu ${k.ticket_id} và chuyển bạn sang nhân viên, thời gian chờ khoảng 3 phút.`}
+  if(!id)return'Bạn cho mình mã đơn (dạng HSK + 8 số) để mình kiểm tra ngay nhé.';
+  let o;try{o=TOOLS[0].execute({order_id:id})}catch{return`Mình chưa tìm thấy đơn ${id}. Bạn kiểm tra lại mã đơn giúp mình nhé.`}
+  if(!o.late)return`Đơn ${id} (${o.item}) đang ở bước "${o.stage}", dự kiến giao lúc ${o.eta}, đúng hẹn ${o.promise}. Hasaki sẽ báo bạn khi shipper gần tới.`;
+  const v=TOOLS[1].execute({order_id:id});let s=`Hasaki xin lỗi, đơn ${id} trễ khoảng ${o.late} phút do ${o.reason}. ${o.stage==='Đã giao'?'Đơn đã giao lúc '+o.eta+'.':'Giờ giao mới dự kiến: '+o.eta+'.'} Mình đã gửi bạn voucher ${v.value||v.da_cap_truoc?.value} (mã ${v.code||v.da_cap_truoc?.code}) cho đơn sau.`;
+  if(/khiếu nại|huỷ|hủy/.test(low)){const k=TOOLS[2].execute({order_id:id,category:/huỷ|hủy/.test(low)?'Huỷ đơn':'Giao hàng',summary:t.slice(0,100),priority:'Bình thường'});s+=` Mình đã tạo phiếu ${k.ticket_id}, nhân viên sẽ liên hệ trong 24 giờ${o.late>120||/huỷ|hủy/.test(low)&&o.late>90?' và hỗ trợ huỷ miễn phí nếu bạn muốn':''}.`}
+  return s}
+
+// ---------- staff panel ----------
+const TABS=[['tickets','Phiếu xử lý'],['reviews','Đánh giá 1–2★ chờ trả lời'],['policy','Quy tắc của trợ lý']];
+function renderPanel(){
+  $('tabs').innerHTML=TABS.map(t=>`<button data-t="${t[0]}" class="${st.tab===t[0]?'act':''}">${t[1]}${t[0]==='tickets'?' ('+st.tickets.filter(x=>x.status!=='Đã đóng').length+')':''}</button>`).join('');
+  const P=$('panel');
+  if(st.tab==='tickets'){
+    P.innerHTML=st.tickets.length?st.tickets.map(t=>{const left=Math.max(0,24*60-Math.round((Date.now()-t.created)/60000));return`<div class="card"><h3><span>${t.id} · ${esc(t.cat)}${t.order?' · '+esc(t.order):''}</span><span><span class="pill ${t.pri==='Cao'?'s-late':'s-risk'}">${esc(t.pri)}</span> <span class="pill ${t.status==='Đã đóng'?'s-done':'s-ok'}">${t.status}</span></span></h3>
+      <div>${esc(t.sum)}</div><div class="small">${t.handoff?'Khách đã được chuyển sang nhân viên · ':''}${t.status==='Đã đóng'?'Đã báo kết quả cho khách':'Hạn xử lý còn '+Math.floor(left/60)+' giờ '+left%60+' phút'}</div>
+      ${t.status!=='Đã đóng'?`<div class="row"><input data-n="${t.id}" placeholder="Kết quả xử lý gửi cho khách…" style="flex:1;font-size:16px;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)"><button class="primary" data-close="${t.id}">Đóng phiếu & báo khách</button></div>`:''}</div>`}).join(''):'<div class="empty">Chưa có phiếu nào. Hãy thử khiếu nại trong khung chat bên trái.</div>';
+  }else if(st.tab==='reviews'){
+    P.innerHTML=`<p class="small" style="margin-top:0">Hiện tại Hasaki không trả lời đánh giá nào trên Google Play kể từ 2023, 0/1.564 (sheet A5). Trợ lý soạn bản nháp, nhân viên sửa và duyệt.</p>`+REVIEWS.map((r,i)=>`<div class="card"><h3><span>${'★'.repeat(r.s)}${'☆'.repeat(5-r.s)} · Google Play · ${r.d}</span>${st.replied[i]?'<span class="pill s-ok">Đã trả lời</span>':'<span class="pill s-late">Chưa trả lời</span>'}</h3>
+      <div class="q">“${esc(r.t)}”</div>
+      ${st.replied[i]?`<div class="small">Phản hồi đã duyệt:</div><div>${esc(st.replied[i])}</div>`:`<textarea id="dr${i}" placeholder="Bản nháp phản hồi…">${esc(st.drafts[i]||'')}</textarea><div class="row"><button data-draft="${i}">AI soạn phản hồi</button><button class="primary" data-post="${i}">Duyệt & đăng (mô phỏng)</button></div>`}</div>`).join('');
+  }else{
+    P.innerHTML=`<div class="card"><h3>Trợ lý được phép làm</h3><ul><li>Tra cứu đơn hàng theo mã đơn</li><li>Cấp voucher xin lỗi theo chính sách: đơn Hasaki Now 2h trễ được 100k (đúng cam kết giao 2 giờ), đơn Giao trong ngày trễ được 30k, trễ trên 120 phút được huỷ miễn phí; tối đa 1 voucher mỗi đơn</li><li>Tạo phiếu khiếu nại, hạn xử lý 24 giờ</li><li>Chuyển khách sang nhân viên khi khách yêu cầu hoặc đang rất bức xúc</li></ul></div>
+    <div class="card"><h3>Trợ lý không được làm</h3><ul><li>Hỏi mật khẩu, OTP, số thẻ</li><li>Hứa bồi thường ngoài chính sách, tự bịa mã phiếu hay mã voucher</li><li>Khẳng định hay phủ nhận việc lộ dữ liệu: chỉ cảnh báo lừa đảo và chuyển đội bảo mật</li></ul></div>
+    <div class="card"><h3>Vòng phản hồi khép kín</h3><div>Khách hỏi → trợ lý trả lời ngay → khách chưa hài lòng thì tự tạo phiếu → nhân viên xử lý trong 24 giờ → đóng phiếu và báo kết quả cho khách → đánh giá 1–2★ được trả lời trong 48 giờ.</div></div>`;
+  }
+}
+$('tabs').onclick=e=>{const b=e.target.closest('button[data-t]');if(b){st.tab=b.dataset.t;renderPanel()}};
+$('panel').addEventListener('input',e=>{const m=e.target.id&&e.target.id.match(/^dr(\d+)$/);if(m)st.drafts[m[1]]=e.target.value});
+$('panel').onclick=async e=>{
+  const c=e.target.closest('[data-close]');if(c){const t=st.tickets.find(x=>x.id===c.dataset.close);const note=document.querySelector(`[data-n="${t.id}"]`).value.trim()||'Hasaki đã xử lý xong yêu cầu của bạn.';t.status='Đã đóng';bubble('a',`[Cập nhật phiếu ${t.id}] ${note}`);renderPanel();KP();return}
+  const d=e.target.closest('[data-draft]');if(d){const i=+d.dataset.draft,box=$('dr'+i);d.disabled=true;box.value='Đang soạn…';
+    const r=REVIEWS[i];const prompt=`Soạn phản hồi công khai của Hasaki cho đánh giá ${r.s} sao trên Google Play dưới đây. Yêu cầu: tiếng Việt, 2–4 câu, xin lỗi cụ thể đúng vấn đề khách nêu, không đổ lỗi, không hứa bồi thường cụ thể, mời khách nhắn mã đơn qua kênh CSKH chính thức trong app để được xử lý trong 24 giờ. Nếu khách nhắc cuộc gọi lừa đảo: nhắc Hasaki không bao giờ yêu cầu chuyển khoản hay OTP, nhưng không khẳng định hay phủ nhận việc lộ dữ liệu. Chỉ trả về nội dung phản hồi.\n\nĐánh giá: "${r.t}"`;
+    try{if(!st.ai)throw 0;const out=await st.ai(prompt,{cache:false,onText:({text})=>{box.value=text}});box.value=out.text}
+    catch{box.value='Hasaki thành thật xin lỗi bạn về trải nghiệm này. Hasaki đã ghi nhận vấn đề bạn nêu và muốn xử lý ngay cho bạn: bạn vui lòng nhắn mã đơn qua mục Hỗ trợ trong app, nhân viên sẽ liên hệ trong 24 giờ. Hasaki không bao giờ gọi yêu cầu chuyển khoản hay mã OTP, mong bạn cẩn trọng với các cuộc gọi lạ.'}
+    st.drafts[i]=box.value;d.disabled=false;return}
+  const p=e.target.closest('[data-post]');if(p){const i=+p.dataset.post,v=$('dr'+i).value.trim();if(!v){$('dr'+i).focus();return}st.replied[i]=v;renderPanel();KP()}
+};
+hello();renderPanel();KP();
+(async()=>{try{const s=await window.claude?.use?.('sample');if(s){st.ai=s;$('aiState').textContent='AI đang hoạt động: câu trả lời do Claude tạo, dùng các công cụ tra đơn, cấp voucher, tạo phiếu.';$('mode').textContent='AI'}else throw 0}catch{$('aiState').textContent='Chế độ dự phòng: AI không khả dụng ở đây, trợ lý trả lời theo kịch bản quy tắc.';$('mode').textContent='Kịch bản'}})();
+}
+</script>
+</body>
+</html>
